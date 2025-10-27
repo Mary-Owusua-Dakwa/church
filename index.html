@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>High Throne — Church Management (Single File)</title>
+  <style>
+    :root{--bg:#f7fafc;--card:#ffffff;--muted:#6b7280;--accent:#4f46e5}
+    *{box-sizing:border-box}
+    body{font-family:Inter,system-ui,Arial,sans-serif;background:var(--bg);margin:0;color:#111}
+    .wrap{max-width:1100px;margin:28px auto;padding:20px}
+    header{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+    h1{font-size:20px;margin:0}
+    .card{background:var(--card);border-radius:12px;padding:16px;box-shadow:0 6px 18px rgba(15,23,42,0.06);}
+    .grid{display:grid;grid-gap:16px}
+    .cols-3{grid-template-columns:1fr 320px}
+    label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+    input,select,textarea{width:100%;padding:10px;border:1px solid #e6e9ef;border-radius:8px}
+    button{cursor:pointer;border:0;padding:10px 12px;border-radius:8px}
+    .btn-primary{background:var(--accent);color:white}
+    .btn-ghost{background:#fff;border:1px solid #e5e7eb}
+    .muted{color:var(--muted);font-size:13px}
+    .flex{display:flex;gap:12px;align-items:center}
+    .list-item{display:flex;justify-content:space-between;align-items:center;padding:10px;border-radius:8px;border:1px solid #f0f2f5}
+    .avatar{width:48px;height:48px;border-radius:999px;object-fit:cover;background:#f3f4f6}
+    .top-stats{display:flex;gap:12px}
+    .stat{flex:1;background:linear-gradient(180deg,#fff,#fafbff);padding:12px;border-radius:8px}
+    .danger{background:#ef4444;color:#fff}
+    footer{margin-top:18px;font-size:13px;color:var(--muted)}
+
+    /* simple responsive */
+    @media(max-width:780px){.cols-3{grid-template-columns:1fr}.wrap{padding:12px}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>High Throne — Church Management</h1>
+      <div id="user-area" class="muted">Not signed in</div>
+    </header>
+
+    <div id="auth" class="card">
+      <div style="display:flex;gap:12px;align-items:center;margin-bottom:12px">
+        <button id="show-login" class="btn-primary">Login</button>
+        <button id="show-register" class="btn-ghost">Register</button>
+        <div style="margin-left:auto" class="muted">Demo uses your Firebase project</div>
+      </div>
+
+      <form id="login-form" style="display:none">
+        <label>Email</label>
+        <input type="email" id="login-email" required />
+        <label>Password</label>
+        <input type="password" id="login-pass" required />
+        <div style="margin-top:10px;display:flex;gap:10px">
+          <button class="btn-primary">Sign in</button>
+          <button type="button" id="signout" class="btn-ghost">Sign out</button>
+        </div>
+        <div id="login-error" class="muted"></div>
+      </form>
+
+      <form id="register-form" style="display:none">
+        <label>Email</label>
+        <input type="email" id="reg-email" required />
+        <label>Password</label>
+        <input type="password" id="reg-pass" required />
+        <div style="margin-top:10px;display:flex;gap:10px">
+          <button class="btn-primary">Register</button>
+          <button type="button" id="reg-cancel" class="btn-ghost">Cancel</button>
+        </div>
+        <div id="reg-error" class="muted"></div>
+      </form>
+    </div>
+
+    <div id="app" style="display:none;margin-top:16px">
+      <div class="grid top-stats" style="margin-bottom:16px">
+        <div class="stat card">
+          <div class="muted">Members</div>
+          <div id="stat-members" style="font-size:20px;font-weight:600">0</div>
+        </div>
+        <div class="stat card">
+          <div class="muted">Upcoming Events</div>
+          <div id="stat-events" style="font-size:20px;font-weight:600">0</div>
+        </div>
+        <div class="stat card">
+          <div class="muted">Quick Actions</div>
+          <div style="margin-top:8px"><button id="nav-members" class="btn-ghost">Manage Members</button> <button id="nav-events" class="btn-ghost">Manage Events</button></div>
+        </div>
+      </div>
+
+      <div id="members-section" class="grid cols-3">
+        <div>
+          <div class="card" style="margin-bottom:12px">
+            <h3 style="margin:0 0 8px 0">Members</h3>
+            <div id="members-list" style="display:flex;flex-direction:column;gap:8px"></div>
+          </div>
+
+          <div class="card">
+            <h3 style="margin:0 0 8px 0">Add Member</h3>
+            <form id="member-form">
+              <label>Name</label>
+              <input id="m-name" required />
+              <label>Phone</label>
+              <input id="m-phone" />
+              <label>Role</label>
+              <select id="m-role"><option>Member</option><option>Leader</option><option>Pastor</option></select>
+              <label>Photo (optional)</label>
+              <input type="file" id="m-photo" accept="image/*" />
+              <div style="margin-top:8px;display:flex;gap:8px"><button class="btn-primary">Add</button><button type="button" id="member-clear" class="btn-ghost">Clear</button></div>
+            </form>
+          </div>
+        </div>
+
+        <div>
+          <div class="card">
+            <h3 style="margin:0 0 8px 0">Events</h3>
+            <div id="events-list" style="display:flex;flex-direction:column;gap:8px"></div>
+          </div>
+
+          <div class="card" style="margin-top:12px">
+            <h3 style="margin:0 0 8px 0">Create Event</h3>
+            <form id="event-form">
+              <label>Title</label>
+              <input id="e-title" required />
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+                <div>
+                  <label>Date</label>
+                  <input id="e-date" type="date" required />
+                </div>
+                <div>
+                  <label>Time</label>
+                  <input id="e-time" type="time" />
+                </div>
+              </div>
+              <label>Description</label>
+              <textarea id="e-desc"></textarea>
+              <div style="margin-top:8px;display:flex;gap:8px"><button class="btn-primary">Create</button><button type="button" id="event-clear" class="btn-ghost">Clear</button></div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <footer class="muted">Tip: this is a starter. Add security rules in your Firebase console before production.</footer>
+    </div>
+  </div>
+
+  <!-- Firebase SDKs (compat build for simpler code in a single file demo) -->
+  <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-analytics-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-storage-compat.js"></script>
+
+  <script>
+    // ----- Paste your firebaseConfig here (from the user-provided config) -----
+    const firebaseConfig = {
+      apiKey: "AIzaSyDxRdQ7zS_IYF1mhKhkZ05oFPs3CW7FYHM",
+      authDomain: "high-throne-of-sanctory.firebaseapp.com",
+      projectId: "high-throne-of-sanctory",
+      storageBucket: "high-throne-of-sanctory.firebasestorage.app",
+      messagingSenderId: "648629578383",
+      appId: "1:648629578383:web:bd58e75415a2275c1a5efa",
+      measurementId: "G-RZGX95DL0V",
+    };
+
+    // Initialize
+    firebase.initializeApp(firebaseConfig);
+    try { firebase.analytics(); } catch (e) { /* analytics might be blocked in some environments */ }
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+    const storage = firebase.storage();
+
+    // UI refs
+    const showLogin = document.getElementById('show-login');
+    const showRegister = document.getElementById('show-register');
+    const loginForm = document.getElementById('login-form');
+    const registerForm = document.getElementById('register-form');
+    const loginError = document.getElementById('login-error');
+    const regError = document.getElementById('reg-error');
+    const userArea = document.getElementById('user-area');
+    const appEl = document.getElementById('app');
+    const authEl = document.getElementById('auth');
+
+    // forms
+    const memberForm = document.getElementById('member-form');
+    const membersList = document.getElementById('members-list');
+    const eventsList = document.getElementById('events-list');
+    const statMembers = document.getElementById('stat-members');
+    const statEvents = document.getElementById('stat-events');
+
+    // show/hide
+    showLogin.addEventListener('click', () => { loginForm.style.display='block'; registerForm.style.display='none'; });
+    showRegister.addEventListener('click', () => { loginForm.style.display='none'; registerForm.style.display='block'; });
+    document.getElementById('reg-cancel').addEventListener('click', () => { registerForm.style.display='none'; });
+
+    // register
+    registerForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      regError.textContent = '';
+      const email = document.getElementById('reg-email').value;
+      const pass = document.getElementById('reg-pass').value;
+      try {
+        await auth.createUserWithEmailAndPassword(email, pass);
+        registerForm.reset();
+      } catch (err) { regError.textContent = err.message }
+    });
+
+    // login
+    loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      loginError.textContent = '';
+      const email = document.getElementById('login-email').value;
+      const pass = document.getElementById('login-pass').value;
+      try {
+        await auth.signInWithEmailAndPassword(email, pass);
+        loginForm.reset();
+      } catch (err) { loginError.textContent = err.message }
+    });
+
+    document.getElementById('signout').addEventListener('click', async () => { await auth.signOut(); });
+
+    // auth state
+    auth.onAuthStateChanged(async (user) => {
+      if (user) {
+        userArea.textContent = user.email;
+        authEl.style.display = 'none';
+        appEl.style.display = 'block';
+        startListeners();
+      } else {
+        userArea.textContent = 'Not signed in';
+        authEl.style.display = 'block';
+        appEl.style.display = 'none';
+        stopListeners();
+      }
+    });
+
+    // Firestore listeners
+    let membersUnsub = null;
+    let eventsUnsub = null;
+
+    function startListeners() {
+      membersUnsub = db.collection('members').orderBy('createdAt','desc').onSnapshot(snap => {
+        const arr = [];
+        membersList.innerHTML = '';
+        snap.forEach(doc => arr.push({ id: doc.id, ...doc.data() }));
+        statMembers.textContent = arr.length;
+        arr.forEach(m => {
+          const el = document.createElement('div'); el.className='list-item';
+          const left = document.createElement('div'); left.className='flex';
+          const img = document.createElement('img'); img.className='avatar'; img.src = m.photoURL || '';
+          if(!m.photoURL){ img.style.background='#e6e6e6' }
+          const info = document.createElement('div'); info.innerHTML = `<div style="font-weight:600">${m.name}</div><div class="muted">${m.phone || ''} • ${m.role || ''}</div>`;
+          left.appendChild(img); left.appendChild(info);
+          const actions = document.createElement('div');
+          const toggle = document.createElement('button'); toggle.textContent='Toggle Role'; toggle.className='btn-ghost';
+          toggle.addEventListener('click', ()=>{
+            const newRole = m.role==='Member' ? 'Leader' : 'Member';
+            db.collection('members').doc(m.id).update({ role: newRole });
+          });
+          const del = document.createElement('button'); del.textContent='Delete'; del.className='danger'; del.addEventListener('click', ()=>{
+            if(confirm('Delete member?')) db.collection('members').doc(m.id).delete();
+          });
+          actions.appendChild(toggle); actions.appendChild(del);
+          el.appendChild(left); el.appendChild(actions);
+          membersList.appendChild(el);
+        });
+      });
+
+      eventsUnsub = db.collection('events').orderBy('date','asc').onSnapshot(snap => {
+        const arr = [];
+        eventsList.innerHTML = '';
+        snap.forEach(doc => arr.push({ id: doc.id, ...doc.data() }));
+        const upcoming = arr.filter(ev => new Date(ev.date) >= new Date()).length;
+        statEvents.textContent = upcoming;
+        arr.forEach(ev => {
+          const el = document.createElement('div'); el.className='list-item';
+          const left = document.createElement('div');
+          left.innerHTML = `<div style="font-weight:600">${ev.title}</div><div class="muted">${ev.date} ${ev.time || ''}</div><div style="margin-top:6px">${ev.description || ''}</div>`;
+          const del = document.createElement('button'); del.textContent='Delete'; del.className='danger'; del.addEventListener('click', ()=>{ if(confirm('Delete event?')) db.collection('events').doc(ev.id).delete(); });
+          el.appendChild(left); el.appendChild(del);
+          eventsList.appendChild(el);
+        });
+      });
+    }
+
+    function stopListeners(){ if(membersUnsub) membersUnsub(); if(eventsUnsub) eventsUnsub(); }
+
+    // add member with optional photo upload
+    memberForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('m-name').value;
+      const phone = document.getElementById('m-phone').value;
+      const role = document.getElementById('m-role').value;
+      const file = document.getElementById('m-photo').files[0];
+      let photoURL = '';
+      try {
+        if (file) {
+          const ref = storage.ref().child('profiles/' + Date.now() + '_' + file.name);
+          await ref.put(file);
+          photoURL = await ref.getDownloadURL();
+        }
+        await db.collection('members').add({ name, phone, role, photoURL, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+        memberForm.reset();
+      } catch (err) { alert(err.message) }
+    });
+
+    // create event
+    document.getElementById('event-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const title = document.getElementById('e-title').value;
+      const date = document.getElementById('e-date').value;
+      const time = document.getElementById('e-time').value;
+      const desc = document.getElementById('e-desc').value;
+      try {
+        await db.collection('events').add({ title, date, time, description: desc, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+        e.target.reset();
+      } catch (err) { alert(err.message) }
+    });
+
+    // small nav
+    document.getElementById('nav-members').addEventListener('click', ()=>{ document.getElementById('members-section').scrollIntoView(); });
+    document.getElementById('nav-events').addEventListener('click', ()=>{ document.getElementById('members-section').scrollIntoView(); });
+  </script>
+</body>
+</html>
